@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CreativeKizr — Gestión de Catálogo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --azul:#1A6B8A; --turquesa:#2EC4B6; --coral:#FF6B6B; --tierra:#A0725A;
+      --claro:#F5F9FA; --oscuro:#1A2B35; --texto:#2D3A42;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--claro); color: var(--texto); min-height: 100vh; }
+    header {
+      background: linear-gradient(135deg, var(--oscuro), #0d3d52);
+      padding: 1.25rem 2rem; display: flex; align-items: center; justify-content: space-between;
+    }
+    header h1 { font-family: 'Poppins', sans-serif; font-size: 1.3rem; color: #fff; }
+    header h1 span { color: var(--turquesa); }
+    .badge { background: rgba(46,196,182,0.2); color: var(--turquesa); border: 1px solid rgba(46,196,182,0.4); border-radius: 50px; padding: 0.3rem 0.9rem; font-size: 0.8rem; font-weight: 600; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card { background: #fff; border-radius: 12px; padding: 1.25rem; border-left: 4px solid var(--turquesa); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .stat-card strong { font-size: 1.75rem; font-family: 'Poppins', sans-serif; color: var(--azul); display: block; }
+    .stat-card span { font-size: 0.8rem; color: #6b7c87; }
+
+    /* Toolbar */
+    .toolbar { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.5rem; align-items: center; }
+    .toolbar input[type="text"] {
+      flex: 1; min-width: 200px; padding: 0.65rem 1rem;
+      border: 1.5px solid #dde5eb; border-radius: 8px; font-size: 0.9rem;
+      outline: none; transition: border-color 0.2s;
+    }
+    .toolbar input:focus { border-color: var(--turquesa); }
+    .toolbar select {
+      padding: 0.65rem 0.9rem; border: 1.5px solid #dde5eb; border-radius: 8px;
+      font-size: 0.9rem; outline: none; background: #fff; cursor: pointer;
+    }
+    .btn { padding: 0.65rem 1.25rem; border: none; border-radius: 8px; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+    .btn-add  { background: var(--turquesa); color: #fff; }
+    .btn-exp  { background: var(--azul); color: #fff; }
+    .btn:hover { opacity: 0.85; }
+
+    /* Tabla */
+    .table-wrap { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.07); }
+    table { width: 100%; border-collapse: collapse; }
+    thead { background: var(--oscuro); color: #fff; }
+    thead th { padding: 0.9rem 1rem; text-align: left; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+    tbody tr { border-bottom: 1px solid #f0f4f7; transition: background 0.15s; }
+    tbody tr:hover { background: #f8fbfc; }
+    tbody td { padding: 0.85rem 1rem; font-size: 0.875rem; vertical-align: middle; }
+    .cat-badge { display: inline-block; padding: 0.25rem 0.7rem; border-radius: 50px; font-size: 0.75rem; font-weight: 600; }
+    .cat-colorear  { background: rgba(46,196,182,0.15); color: #1aa89e; }
+    .cat-planner   { background: rgba(255,107,107,0.15); color: #d94f4f; }
+    .cat-redes     { background: rgba(26,107,138,0.15); color: var(--azul); }
+    .cat-carrusel  { background: rgba(160,114,90,0.15); color: var(--tierra); }
+    .cat-info      { background: rgba(46,196,182,0.15); color: #1aa89e; }
+    .plat-tag { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.72rem; font-weight: 700; margin: 0.1rem; }
+    .p-hotmart { background:#ff6c00; color:#fff; }
+    .p-amazon  { background:#ff9900; color:#fff; }
+    .p-etsy    { background:#f56400; color:#fff; }
+    .p-ebay    { background:#e53238; color:#fff; }
+    .actions { display: flex; gap: 0.4rem; }
+    .btn-edit, .btn-del { border: none; border-radius: 6px; padding: 0.3rem 0.65rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .btn-edit { background: rgba(46,196,182,0.15); color: #1aa89e; }
+    .btn-del  { background: rgba(255,107,107,0.15); color: #d94f4f; }
+    .estado-activo   { color: #16a34a; font-weight: 600; }
+    .estado-borrador { color: #ca8a04; font-weight: 600; }
+
+    /* Modal */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: #fff; border-radius: 16px; padding: 2rem; width: 90%; max-width: 520px; max-height: 90vh; overflow-y: auto; }
+    .modal h2 { font-family: 'Poppins', sans-serif; margin-bottom: 1.25rem; color: var(--oscuro); }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; margin-bottom: 0.3rem; font-size: 0.85rem; font-weight: 600; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 0.7rem 0.9rem;
+      border: 1.5px solid #dde5eb; border-radius: 8px; font-size: 0.9rem; font-family: 'Inter', sans-serif;
+      outline: none; transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--turquesa); }
+    .modal-btns { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; }
+    .btn-cancel { background: #f0f4f7; color: var(--texto); }
+    .btn-save   { background: var(--turquesa); color: #fff; }
+
+    .empty { text-align: center; padding: 3rem; color: #6b7c87; }
+    .empty span { font-size: 3rem; display: block; margin-bottom: 0.5rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Creative<span>Kizr</span> — Gestión de Catálogo</h1>
+  <span class="badge">Panel de Control</span>
+</header>
+
+<div class="container">
+
+  <!-- Stats -->
+  <div class="stats" id="stats-bar"></div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <input type="text" id="buscar" placeholder="🔍 Buscar producto...">
+    <select id="filtro-cat">
+      <option value="">Todas las categorías</option>
+      <option value="Colorear">Páginas para Colorear</option>
+      <option value="Planner">Planners</option>
+      <option value="Redes Sociales">Posts & Redes</option>
+      <option value="Carruseles">Carruseles</option>
+      <option value="Infoproducto">Infoproductos</option>
+    </select>
+    <select id="filtro-plat">
+      <option value="">Todas las plataformas</option>
+      <option value="hotmart">Hotmart</option>
+      <option value="amazon">Amazon KDP</option>
+      <option value="etsy">Etsy</option>
+      <option value="ebay">eBay</option>
+    </select>
+    <button class="btn btn-add" id="btn-nuevo">+ Nuevo Producto</button>
+    <button class="btn btn-exp" id="btn-exportar">⬇ Exportar CSV</button>
+  </div>
+
+  <!-- Tabla -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Título</th>
+          <th>Categoría</th>
+          <th>Precio</th>
+          <th>Plataformas</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="tabla-body"></tbody>
+    </table>
+    <div class="empty" id="empty-state" style="display:none">
+      <span>📦</span>
+      No se encontraron productos. ¡Agrega el primero!
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2 id="modal-titulo">Nuevo Producto</h2>
+    <form id="form-producto" novalidate>
+      <input type="hidden" id="prod-id">
+      <div class="form-group">
+        <label>Título del producto *</label>
+        <input type="text" id="prod-titulo" required placeholder="Ej: Pack Colorear Mandala Vol.1">
+      </div>
+      <div class="form-group">
+        <label>Categoría *</label>
+        <select id="prod-cat">
+          <option value="Colorear">Páginas para Colorear</option>
+          <option value="Planner">Planners</option>
+          <option value="Redes Sociales">Posts & Redes Sociales</option>
+          <option value="Carruseles">Carruseles</option>
+          <option value="Infoproducto">Infoproductos</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Descripción</label>
+        <textarea id="prod-desc" rows="3" placeholder="Breve descripción del producto..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Precio (USD) *</label>
+        <input type="text" id="prod-precio" placeholder="$4.99">
+      </div>
+      <div class="form-group">
+        <label>Plataformas (separadas por coma)</label>
+        <input type="text" id="prod-plat" placeholder="etsy, amazon">
+      </div>
+      <div class="form-group">
+        <label>Enlace de venta</label>
+        <input type="url" id="prod-url" placeholder="https://...">
+      </div>
+      <div class="form-group">
+        <label>Estado</label>
+        <select id="prod-estado">
+          <option value="activo">Activo</option>
+          <option value="borrador">Borrador</option>
+        </select>
+      </div>
+      <div class="modal-btns">
+        <button type="button" class="btn btn-cancel" id="btn-cancelar">Cancelar</button>
+        <button type="submit" class="btn btn-save">Guardar Producto</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'creativekizr_catalogo';
+
+const DEFAULTS = [
+  { id:1, titulo:"Pack Páginas para Colorear — Jardín Mágico", cat:"Colorear", desc:"50 páginas únicas. Formato A4.", precio:"$4.99", plataformas:["etsy"], url:"#", estado:"activo" },
+  { id:2, titulo:"Planner Semanal 2026 — Minimalista", cat:"Planner", desc:"52 semanas + tracker de hábitos.", precio:"$3.99", plataformas:["amazon"], url:"#", estado:"activo" },
+  { id:3, titulo:"Pack 30 Posts Instagram — Negocios", cat:"Redes Sociales", desc:"Plantillas editables en Canva.", precio:"$6.99", plataformas:["etsy"], url:"#", estado:"activo" },
+  { id:4, titulo:"Kit Carruseles Educativos — 10 Temas", cat:"Carruseles", desc:"Listos para publicar.", precio:"$8.99", plataformas:["hotmart"], url:"#", estado:"activo" },
+  { id:5, titulo:"Guía PDF — Vender Productos Digitales", cat:"Infoproducto", desc:"Estrategia paso a paso.", precio:"$9.99", plataformas:["hotmart"], url:"#", estado:"activo" },
+  { id:6, titulo:"Pack Mandalas Zen para Adultos", cat:"Colorear", desc:"30 mandalas alta resolución.", precio:"$5.99", plataformas:["amazon","etsy"], url:"#", estado:"borrador" }
+];
+
+let productos = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULTS;
+let editId = null;
+
+const CAT_CLASS = { Colorear:'cat-colorear', Planner:'cat-planner', 'Redes Sociales':'cat-redes', Carruseles:'cat-carrusel', Infoproducto:'cat-info' };
+const PLAT_CLASS = { hotmart:'p-hotmart', amazon:'p-amazon', etsy:'p-etsy', ebay:'p-ebay' };
+const PLAT_LABEL = { hotmart:'Hotmart', amazon:'Amazon KDP', etsy:'Etsy', ebay:'eBay' };
+
+function guardar() { localStorage.setItem(STORAGE_KEY, JSON.stringify(productos)); }
+
+function renderStats() {
+  const total = productos.length;
+  const activos = productos.filter(p => p.estado === 'activo').length;
+  const cats = [...new Set(productos.map(p => p.cat))].length;
+  const plats = [...new Set(productos.flatMap(p => p.plataformas))].length;
+  document.getElementById('stats-bar').innerHTML = `
+    <div class="stat-card"><strong>${total}</strong><span>Total Productos</span></div>
+    <div class="stat-card"><strong>${activos}</strong><span>Activos</span></div>
+    <div class="stat-card"><strong>${cats}</strong><span>Categorías</span></div>
+    <div class="stat-card"><strong>${plats}</strong><span>Plataformas</span></div>
+  `;
+}
+
+function filtrar() {
+  const q    = document.getElementById('buscar').value.toLowerCase();
+  const cat  = document.getElementById('filtro-cat').value;
+  const plat = document.getElementById('filtro-plat').value;
+  return productos.filter(p =>
+    (!q    || p.titulo.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q)) &&
+    (!cat  || p.cat === cat) &&
+    (!plat || p.plataformas.includes(plat))
+  );
+}
+
+function renderTabla() {
+  const lista = filtrar();
+  const body  = document.getElementById('tabla-body');
+  const empty = document.getElementById('empty-state');
+
+  if (lista.length === 0) {
+    body.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  body.innerHTML = lista.map((p, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td><strong>${p.titulo}</strong><br><small style="color:#6b7c87">${p.desc}</small></td>
+      <td><span class="cat-badge ${CAT_CLASS[p.cat] || ''}">${p.cat}</span></td>
+      <td><strong>${p.precio}</strong></td>
+      <td>${p.plataformas.map(pl => `<span class="plat-tag ${PLAT_CLASS[pl] || ''}">${PLAT_LABEL[pl] || pl}</span>`).join('')}</td>
+      <td><span class="estado-${p.estado}">${p.estado === 'activo' ? '✓ Activo' : '⏳ Borrador'}</span></td>
+      <td>
+        <div class="actions">
+          <button class="btn-edit" onclick="abrirEditar(${p.id})">✏ Editar</button>
+          <button class="btn-del"  onclick="eliminar(${p.id})">🗑 Eliminar</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function render() { renderStats(); renderTabla(); }
+
+/* Modal */
+function abrirModal(titulo) {
+  document.getElementById('modal-titulo').textContent = titulo;
+  document.getElementById('modal').classList.add('open');
+}
+function cerrarModal() {
+  document.getElementById('modal').classList.remove('open');
+  document.getElementById('form-producto').reset();
+  editId = null;
+}
+
+function abrirNuevo() {
+  editId = null;
+  abrirModal('Nuevo Producto');
+}
+
+function abrirEditar(id) {
+  const p = productos.find(x => x.id === id);
+  if (!p) return;
+  editId = id;
+  document.getElementById('prod-titulo').value  = p.titulo;
+  document.getElementById('prod-cat').value     = p.cat;
+  document.getElementById('prod-desc').value    = p.desc;
+  document.getElementById('prod-precio').value  = p.precio;
+  document.getElementById('prod-plat').value    = p.plataformas.join(', ');
+  document.getElementById('prod-url').value     = p.url;
+  document.getElementById('prod-estado').value  = p.estado;
+  abrirModal('Editar Producto');
+}
+
+function eliminar(id) {
+  if (!confirm('¿Eliminar este producto?')) return;
+  productos = productos.filter(p => p.id !== id);
+  guardar(); render();
+}
+
+document.getElementById('form-producto').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const titulo = document.getElementById('prod-titulo').value.trim();
+  const precio = document.getElementById('prod-precio').value.trim();
+  if (!titulo || !precio) return alert('El título y el precio son obligatorios.');
+
+  const datos = {
+    titulo,
+    cat:        document.getElementById('prod-cat').value,
+    desc:       document.getElementById('prod-desc').value.trim(),
+    precio,
+    plataformas: document.getElementById('prod-plat').value.split(',').map(s => s.trim()).filter(Boolean),
+    url:        document.getElementById('prod-url').value.trim() || '#',
+    estado:     document.getElementById('prod-estado').value
+  };
+
+  if (editId) {
+    const idx = productos.findIndex(p => p.id === editId);
+    productos[idx] = { ...productos[idx], ...datos };
+  } else {
+    datos.id = Date.now();
+    productos.push(datos);
+  }
+  guardar(); render(); cerrarModal();
+});
+
+/* Exportar CSV */
+document.getElementById('btn-exportar').addEventListener('click', () => {
+  const cabecera = ['ID','Título','Categoría','Precio','Plataformas','Estado'];
+  const filas = productos.map(p => [
+    p.id, `"${p.titulo}"`, p.cat, p.precio, p.plataformas.join('|'), p.estado
+  ]);
+  const csv = [cabecera, ...filas].map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'creativekizr_catalogo.csv';
+  a.click();
+});
+
+document.getElementById('btn-nuevo').addEventListener('click', abrirNuevo);
+document.getElementById('btn-cancelar').addEventListener('click', cerrarModal);
+document.getElementById('buscar').addEventListener('input', renderTabla);
+document.getElementById('filtro-cat').addEventListener('change', renderTabla);
+document.getElementById('filtro-plat').addEventListener('change', renderTabla);
+
+render();
+</script>
+</body>
+</html>
